@@ -1,7 +1,7 @@
 # Scalable E-Commerce Backend API Platform
 **Scalable E-Commerce Backend API Platform** · Classification: Backend
 
-> Private client work — the source code is not public.
+> The source code is not published in this repository.
 
 ## Project overview
 Multi-vendor sales API handling over 100,000 orders per day.
