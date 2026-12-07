@@ -1,0 +1,11 @@
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_DB: shop, POSTGRES_USER: shop, POSTGRES_PASSWORD: change-me}
+  web:
+    build: ./web
+    environment:
+      DATABASE_URL: postgresql://shop:change-me@db:5432/shop
+      JWT_SECRET: change-me-locally-please
+    ports: ["8000:8000"]
+    depends_on: [db]

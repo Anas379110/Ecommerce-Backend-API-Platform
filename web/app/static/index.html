@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi-vendor E-Commerce API</title>
+<meta property="og:title" content="Multi-vendor E-Commerce API"><meta property="og:description" content="Vendors, products and orders behind JWT auth with refresh-token rotation. Interactive docs at /docs."><meta property="og:image" content="https://raw.githubusercontent.com/Anas379110/Ecommerce-Backend-API-Platform/main/web/app/static/preview.png"><meta property="og:type" content="website">
+<style>body{font-family:system-ui;margin:0;background:#f4f5f8;color:#1f2430}header{background:#233a5e;color:#fff;padding:16px 24px;display:flex;justify-content:space-between}header a{color:#cfe0ff}main{max-width:980px;margin:auto;padding:20px}
+.p{background:#fff;border-radius:10px;padding:16px;margin-bottom:14px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px;border-bottom:1px solid #e6e8ee;font-size:14px}
+input,select,button{padding:8px;font:inherit;margin:3px}button{background:#3563b8;color:#fff;border:0;border-radius:6px;cursor:pointer}small{color:#667}.ok{color:#1a7f37}.bad{color:#b42318}code{background:#eef0f5;padding:2px 5px;border-radius:4px}</style></head><body>
+<header><b>Multi-vendor E-Commerce API</b><a href="/docs">API docs (Swagger)</a></header><main>
+<div class="p"><b>Account</b> <span id="who"><small>signed out</small></span><br><input id="em" placeholder="email"><input id="pw" type="password" placeholder="password (8+)"><select id="ro"><option>customer</option><option>vendor</option></select><input id="sh" placeholder="shop (vendors)"><button onclick="auth('register')">Register</button><button onclick="auth('login')">Log in</button><button onclick="rf()">Refresh token</button> <span id="msg"></span></div>
+<div class="p"><b>Products</b> <small>(prices in cents)</small><table id="pr"></table><div id="empty"></div></div>
+<div class="p"><b>Vendor: add product</b><br><input id="pn" placeholder="Name"><input id="pp" type="number" placeholder="Price (cents)" style="width:130px"><input id="ps" type="number" placeholder="Stock" style="width:90px"><button onclick="ap()">Add</button></div>
+<div class="p"><b>Customer: order</b><br><input id="oi" type="number" placeholder="Product id" style="width:110px"><input id="oq" type="number" value="1" style="width:70px"><button onclick="od()">Place order</button><button onclick="mo()">My orders</button><div id="oout"></div></div>
+</main><script>
+const $=i=>document.getElementById(i);let T=null;
+const say=(ok,m)=>{$('msg').textContent=' '+m;$('msg').className=ok?'ok':'bad'};const err=d=>typeof d.detail=='string'?d.detail:'invalid input';
+const H=()=>({'Content-Type':'application/json',...(T?{Authorization:'Bearer '+T.access_token}:{})});
+async function auth(k){const b={email:em.value,password:pw.value};if(k=='register'){b.role=ro.value;b.shop=sh.value}
+const r=await fetch('/api/auth/'+k,{method:'POST',headers:H(),body:JSON.stringify(b)});const d=await r.json();if(!r.ok){say(0,err(d));return}T=d;say(1,'signed in');me()}
+async function rf(){if(!T)return;const r=await fetch('/api/auth/refresh',{method:'POST',headers:H(),body:JSON.stringify({refresh_token:T.refresh_token})});const d=await r.json();if(r.ok){T=d;say(1,'tokens rotated')}else say(0,err(d))}
+async function me(){const r=await fetch('/api/me',{headers:H()});if(r.ok){const d=await r.json();who.textContent=d.email+' ('+d.role+')'}}
+async function load(){const d=await (await fetch('/api/products')).json();pr.innerHTML=d.length?'<tr><th>#</th><th>Name</th><th>Shop</th><th>Price</th><th>Stock</th></tr>'+d.map(x=>`<tr><td>${x.id}</td><td>${x.name}</td><td>${x.shop}</td><td>${x.price}</td><td>${x.stock}</td></tr>`).join(''):'';empty.textContent=d.length?'':'No products yet. Vendors add them after registering.'}
+async function ap(){const r=await fetch('/api/products',{method:'POST',headers:H(),body:JSON.stringify({name:pn.value,price:+pp.value,stock:+ps.value})});const d=await r.json();say(r.ok,r.ok?'added':err(d));load()}
+async function od(){const r=await fetch('/api/orders',{method:'POST',headers:H(),body:JSON.stringify({lines:[{product_id:+oi.value,qty:+oq.value}]})});const d=await r.json();oout.textContent=r.ok?`Order ${d.id}, total ${d.total}`:err(d);load()}
+async function mo(){const r=await fetch('/api/orders',{headers:H()});const d=await r.json();oout.textContent=r.ok?JSON.stringify(d):err(d)}
+load();</script></body></html>
